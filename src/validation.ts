@@ -16,6 +16,7 @@ export const LIMITS = {
   description: 5000,
   notes: 200000,
   options: 50,
+  topic: 100,
 } as const;
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -35,7 +36,7 @@ const ts = z.number().int().nonnegative();
 
 export const BackupSchema = z.object({
   app: z.literal('app-reuniones'),
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   exportedAt: z.string().max(100),
   projects: z.array(z.object({
     id, name: str(LIMITS.name), company: str(LIMITS.name), color: z.string().regex(HEX_COLOR),
@@ -57,6 +58,10 @@ export const BackupSchema = z.object({
     id, text: str(LIMITS.shortText), kind: z.enum(['sino', 'unica', 'opciones', 'texto']),
     options: z.array(str(LIMITS.shortText)).max(LIMITS.options), parentId: id.nullable().optional(),
     order: z.number(), archived: z.boolean(), createdAt: ts,
+  }).strict()).optional(),
+  companyNotes: z.array(z.object({
+    id, company: str(LIMITS.name), topic: str(LIMITS.topic), body: str(LIMITS.notes),
+    pinned: z.boolean(), createdAt: ts, updatedAt: ts,
   }).strict()).optional(),
   answers: z.array(z.object({
     id, meetingId: id, questionId: id, projectId: id, choice: z.enum(['', 'si', 'no', 'nose']),

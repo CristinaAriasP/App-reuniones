@@ -82,6 +82,20 @@ export const KIND_LABEL: Record<QuestionKind, string> = {
   texto: 'Respuesta libre',
 };
 
+/** Nota de una empresa (no de un proyecto): sirve para todos sus proyectos. */
+export interface CompanyNote {
+  id: number;
+  company: string;
+  topic: string;
+  body: string;
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Temas sugeridos; cada nota puede tener el que quiera. */
+export const NOTE_TOPICS = ['Objetivo', 'Competencia e inspiración', 'Ideas', 'Contactos', 'Otros'];
+
 export const db = new Dexie('app-reuniones') as Dexie & {
   projects: EntityTable<Project, 'id'>;
   meetings: EntityTable<Meeting, 'id'>;
@@ -89,6 +103,7 @@ export const db = new Dexie('app-reuniones') as Dexie & {
   deliverables: EntityTable<Deliverable, 'id'>;
   questions: EntityTable<Question, 'id'>;
   answers: EntityTable<Answer, 'id'>;
+  companyNotes: EntityTable<CompanyNote, 'id'>;
 };
 
 db.version(1).stores({
@@ -194,6 +209,11 @@ db.version(5).stores({}).upgrade(async (tx) => {
   setPendingQuestionIds([...getPendingQuestionIds(), ...added]);
 });
 
+/** v6: notas por empresa. */
+db.version(6).stores({
+  companyNotes: '++id, company',
+});
+
 db.on('populate', async (tx) => {
   await tx.table('questions').bulkAdd(DEFAULT_QUESTIONS);
   await addMissingQuestions(tx.table('questions'), QUESTIONS_V3);
@@ -215,7 +235,7 @@ export async function seedDefaultQuestions() {
 
 // ---------- Identificadores y aviso de cambios (para la sincronización) ----------
 
-export const TABLES = ['projects', 'meetings', 'tasks', 'deliverables', 'questions', 'answers'] as const;
+export const TABLES = ['projects', 'meetings', 'tasks', 'deliverables', 'questions', 'answers', 'companyNotes'] as const;
 export type TableName = (typeof TABLES)[number];
 
 /** Por encima de este valor, un id es de los nuevos (único entre dispositivos). */
@@ -343,10 +363,11 @@ export async function deleteMeeting(id: number) {
 
 export interface Backup {
   app: 'app-reuniones';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   questions?: Question[];
   answers?: Answer[];
+  companyNotes?: CompanyNote[];
   projects: Project[];
   meetings: Meeting[];
   tasks: Task[];
@@ -354,15 +375,16 @@ export interface Backup {
 }
 
 export async function exportBackup(): Promise<Backup> {
-  const [projects, meetings, tasks, deliverables, questions, answers] = await Promise.all([
+  const [projects, meetings, tasks, deliverables, questions, answers, companyNotes] = await Promise.all([
     db.projects.toArray(),
     db.meetings.toArray(),
     db.tasks.toArray(),
     db.deliverables.toArray(),
     db.questions.toArray(),
     db.answers.toArray(),
+    db.companyNotes.toArray(),
   ]);
-  return { app: 'app-reuniones', version: 2, exportedAt: new Date().toISOString(), projects, meetings, tasks, deliverables, questions, answers };
+  return { app: 'app-reuniones', version: 3, exportedAt: new Date().toISOString(), projects, meetings, tasks, deliverables, questions, answers, companyNotes };
 }
 
 export async function importBackup(raw: unknown) {
@@ -372,8 +394,13 @@ export async function importBackup(raw: unknown) {
     throw new Error('El archivo no es una copia de seguridad válida de esta app, o está dañado. No se ha cambiado nada.');
   }
   const data = parsed.data as unknown as Backup;
-  await db.transaction('rw', [db.projects, db.meetings, db.tasks, db.deliverables, db.questions, db.answers], async () => {
+  await db.transaction('rw', [db.projects, db.meetings, db.tasks, db.deliverables, db.questions, db.answers, db.companyNotes], async () => {
     await Promise.all([db.projects.clear(), db.meetings.clear(), db.tasks.clear(), db.deliverables.clear(), db.answers.clear()]);
+    // Las copias anteriores a las notas de empresa no las traen: en ese caso se conservan las actuales
+    if (data.companyNotes) {
+      await db.companyNotes.clear();
+      await db.companyNotes.bulkAdd(data.companyNotes);
+    }
     // Las copias antiguas no traen preguntas: se conserva la plantilla actual
     if (data.questions) {
       await db.questions.clear();

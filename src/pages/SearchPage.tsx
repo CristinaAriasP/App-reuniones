@@ -5,7 +5,7 @@ import { answerText, db, STATUS_LABEL } from '../db';
 import { formatDate, highlight, matchesAll, searchTerms, snippet } from '../utils';
 import { safeColor } from '../validation';
 
-type Kind = 'todo' | 'reuniones' | 'tareas' | 'entregas';
+type Kind = 'todo' | 'reuniones' | 'tareas' | 'entregas' | 'notas';
 
 export function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -27,9 +27,9 @@ export function SearchPage() {
   }, [input, q, setParams]);
 
   const all = useLiveQuery(async () => {
-    const [projects, meetings, tasks, deliverables, questions, answers] = await Promise.all([
+    const [projects, meetings, tasks, deliverables, questions, answers, companyNotes] = await Promise.all([
       db.projects.toArray(), db.meetings.toArray(), db.tasks.toArray(), db.deliverables.toArray(),
-      db.questions.toArray(), db.answers.toArray(),
+      db.questions.toArray(), db.answers.toArray(), db.companyNotes.toArray(),
     ]);
     // Texto del cuestionario de cada reunión, para poder buscar también en las respuestas
     const qText = new Map(questions.map((q) => [q.id, q.text]));
@@ -39,7 +39,7 @@ export function SearchPage() {
       if (!t) continue;
       answersByMeeting.set(a.meetingId, (answersByMeeting.get(a.meetingId) ?? '') + `\n${qText.get(a.questionId) ?? ''} ${t}`);
     }
-    return { projects, meetings, tasks, deliverables, answersByMeeting };
+    return { projects, meetings, tasks, deliverables, answersByMeeting, companyNotes };
   }, []);
 
   if (!all) return null;
@@ -61,8 +61,14 @@ export function SearchPage() {
     .filter((d) => inProject(d.projectId) && inRange(d.dueDate) && matchesAll(`${d.title} ${d.notes} ${ctx(d.projectId)}`, terms))
     .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
 
+  const notes = !hasFilter ? [] : all.companyNotes
+    // Las notas no tienen fecha: si hay un rango de fechas, no se muestran
+    .filter(() => !from && !to)
+    .filter((n) => (projectId === '' || all.projects.some((p) => p.id === projectId && p.company === n.company)) && matchesAll(`${n.topic} ${n.body} ${n.company}`, terms))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
   const show = (k: Kind) => kind === 'todo' || kind === k;
-  const total = (show('reuniones') ? meetings.length : 0) + (show('tareas') ? tasks.length : 0) + (show('entregas') ? deliverables.length : 0);
+  const total = (show('reuniones') ? meetings.length : 0) + (show('tareas') ? tasks.length : 0) + (show('entregas') ? deliverables.length : 0) + (show('notas') ? notes.length : 0);
 
   const ProjectTag = ({ pid }: { pid: number }) => {
     const p = projectById.get(pid);
@@ -85,7 +91,7 @@ export function SearchPage() {
       </div>
       <div className="filters">
         <div className="segmented" role="group" aria-label="Tipo">
-          {(['todo', 'reuniones', 'tareas', 'entregas'] as Kind[]).map((k) => (
+          {(['todo', 'reuniones', 'tareas', 'entregas', 'notas'] as Kind[]).map((k) => (
             <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
               {k === 'todo' ? 'Todo' : k[0].toUpperCase() + k.slice(1)}
             </button>
@@ -146,6 +152,21 @@ export function SearchPage() {
               </Link>
             );
           })}
+        </section>
+      )}
+
+      {show('notas') && notes.length > 0 && (
+        <section className="results">
+          <h2>Notas de empresa <span className="count">{notes.length}</span></h2>
+          {notes.map((n) => (
+            <Link key={n.id} to={`/empresa/${encodeURIComponent(n.company)}`} className="result">
+              <div className="result-head">
+                <span className="row-title">{highlight(n.topic || 'Sin tema', terms)}</span>
+                <span className="muted small">{n.company}</span>
+              </div>
+              {n.body && <p className="excerpt">{highlight(snippet(n.body, terms), terms)}</p>}
+            </Link>
+          ))}
         </section>
       )}
 

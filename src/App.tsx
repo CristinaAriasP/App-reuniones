@@ -10,6 +10,7 @@ import { MeetingPage } from './pages/MeetingPage';
 import { SearchPage } from './pages/SearchPage';
 import { BackupPage } from './pages/BackupPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { CompanyPage } from './pages/CompanyPage';
 import { AuthProvider, LoginScreen, useAuth } from './auth';
 import { useConfirm } from './components/Confirm';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -61,6 +62,7 @@ function Layout() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/proyecto/:id" element={<ProjectPage />} />
+          <Route path="/empresa/:name" element={<CompanyPage />} />
           <Route path="/reunion/:id" element={<MeetingPage />} />
           <Route path="/buscar" element={<SearchPage />} />
           <Route path="/ajustes" element={<BackupPage />} />
@@ -118,7 +120,9 @@ function Sidebar() {
         )}
         {sortedGroups.map(([company, list]) => (
           <div key={company} className="company-group">
-            <div className="company-name">{company}</div>
+            {company !== 'Sin empresa'
+              ? <NavLink to={`/empresa/${encodeURIComponent(company)}`} className="company-name company-link">{company}</NavLink>
+              : <div className="company-name">{company}</div>}
             {list.sort((a, b) => a.name.localeCompare(b.name, 'es')).map((p) => (
               <NavLink key={p.id} to={`/proyecto/${p.id}`} className={p.archived ? 'archived' : ''}>
                 <span className="dot" style={{ background: safeColor(p.color) }} />

@@ -1,4 +1,4 @@
-import { db, type Answer, type Deliverable, type Meeting, type Project, type Task } from './db';
+import { db, type Answer, type CompanyNote, type Deliverable, type Meeting, type Project, type Task } from './db';
 import { toISO } from './utils';
 
 const day = (offset: number) => {
@@ -10,7 +10,7 @@ const day = (offset: number) => {
 /** Carga unos proyectos de ejemplo para probar la app. */
 export async function loadSampleData() {
   const now = Date.now();
-  await db.transaction('rw', [db.projects, db.meetings, db.tasks, db.deliverables, db.questions, db.answers], async () => {
+  await db.transaction('rw', [db.projects, db.meetings, db.tasks, db.deliverables, db.questions, db.answers, db.companyNotes], async () => {
     const p = async (name: string, company: string, color: string, description: string) =>
       (await db.projects.add({ name, company, color, description, archived: false, createdAt: now } as Project)) as number;
     const m = async (projectId: number, offset: number, title: string, attendees: string, notes: string) =>
@@ -21,6 +21,7 @@ export async function loadSampleData() {
       db.deliverables.add({ projectId, title, dueDate: day(due), status, notes, createdAt: now } as Deliverable);
 
     const web = await p('Rediseño web', 'Acme S.L.', '#4f46e5', 'Nueva web corporativa y tienda online. Contacto: María López (marketing).');
+    await db.companyNotes.add({ company: 'Acme S.L.', topic: 'Competencia e inspiración', body: '# Webs de referencia\n- Tienda con filtros claros y fichas de producto sencillas\n- Blog con noticias del sector cada semana\n\n**Lo que nos gusta:** la navegación del móvil', pinned: false, createdAt: now, updatedAt: now } as CompanyNote);
     const app = await p('App de fidelización', 'Acme S.L.', '#0891b2', 'App móvil de puntos para clientes de tienda física.');
     const xmas = await p('Campaña Navidad', 'Globex', '#ea580c', 'Campaña en redes y newsletter para diciembre.');
 

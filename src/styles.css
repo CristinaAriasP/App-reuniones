@@ -526,3 +526,26 @@ a.row-title:hover { color: var(--accent); }
 .legal ul { padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
 .legal p { margin: 0 0 var(--space-2); }
 .login-privacy { text-align: left; }
+
+/* ---------- Empresas y sus notas ---------- */
+.company-link { display: block; color: var(--muted); text-decoration: none; padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); }
+.company-link:hover { color: var(--accent); background: var(--surface-2); }
+.company-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.company-head h1 { margin: 0; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.section-head h2 { margin: 0; }
+.topic-filter { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.topic-filter button {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+  border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); font-size: var(--fs-sm);
+}
+.topic-filter button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.note-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); box-shadow: var(--shadow); }
+.note-card.pinned { border-color: var(--accent); }
+.note-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.badge.topic { background: var(--accent-soft); color: var(--accent); }
+.badge.pin { background: var(--soon-bg); color: var(--soon); }
+.note-editor { margin-bottom: var(--space-4); }
+.align-end { align-self: flex-end; flex-direction: row !important; align-items: center; gap: var(--space-2) !important; }
+.check-row.align-end input { margin: 0; }
