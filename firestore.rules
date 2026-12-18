@@ -94,6 +94,12 @@ service cloud.firestore {
         && d().pinned is bool && d().createdAt is int && d().updatedAt is int;
     }
 
+    function validCompanyQuestion() {
+      return d().keys().hasOnly(['id', 'company', 'question', 'answer', 'order', 'createdAt', 'updatedAt'])
+        && str('company', 200) && str('question', 500) && str('answer', 5000)
+        && (d().order is int || d().order is float) && d().createdAt is int && d().updatedAt is int;
+    }
+
     function validDoc(collection, docId) {
       return idMatches(docId) && (
         (collection == 'projects' && validProject())
@@ -103,6 +109,7 @@ service cloud.firestore {
         || (collection == 'questions' && validQuestion())
         || (collection == 'answers' && validAnswer())
         || (collection == 'companyNotes' && validCompanyNote())
+        || (collection == 'companyQuestions' && validCompanyQuestion())
       );
     }
 
@@ -110,7 +117,7 @@ service cloud.firestore {
 
     match /users/{uid}/{collection}/{docId} {
       allow read, delete: if isOwner(uid)
-        && collection in ['projects', 'meetings', 'tasks', 'deliverables', 'questions', 'answers', 'companyNotes'];
+        && collection in ['projects', 'meetings', 'tasks', 'deliverables', 'questions', 'answers', 'companyNotes', 'companyQuestions'];
       allow create, update: if isOwner(uid) && validDoc(collection, docId);
     }
 

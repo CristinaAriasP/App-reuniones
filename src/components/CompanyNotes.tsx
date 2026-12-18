@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, NOTE_TOPICS, type CompanyNote } from '../db';
+import { db, GENERAL_TOPIC, NOTE_TOPICS, type CompanyNote } from '../db';
 import { LIMITS } from '../validation';
 import { useConfirm } from './Confirm';
 import { Notes } from './Notes';
@@ -11,7 +11,11 @@ export function CompanyNotesSection({ company }: { company: string }) {
   const ask = useConfirm();
   const [editing, setEditing] = useState<CompanyNote | 'new' | null>(null);
   const [topic, setTopic] = useState<string>('');
-  const notes = useLiveQuery(() => db.companyNotes.where('company').equals(company).toArray(), [company]);
+  // La información general tiene su propio campo: aquí solo salen las notas por tema
+  const notes = useLiveQuery(
+    () => db.companyNotes.where('company').equals(company).filter((n) => n.topic !== GENERAL_TOPIC).toArray(),
+    [company],
+  );
 
   const topics = useMemo(() => {
     const used = new Set((notes ?? []).map((n) => n.topic).filter(Boolean));

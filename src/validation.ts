@@ -59,6 +59,10 @@ export const BackupSchema = z.object({
     options: z.array(str(LIMITS.shortText)).max(LIMITS.options), parentId: id.nullable().optional(),
     order: z.number(), archived: z.boolean(), createdAt: ts,
   }).strict()).optional(),
+  companyQuestions: z.array(z.object({
+    id, company: str(LIMITS.name), question: str(LIMITS.shortText), answer: str(LIMITS.description),
+    order: z.number(), createdAt: ts, updatedAt: ts,
+  }).strict()).optional(),
   companyNotes: z.array(z.object({
     id, company: str(LIMITS.name), topic: str(LIMITS.topic), body: str(LIMITS.notes),
     pinned: z.boolean(), createdAt: ts, updatedAt: ts,

@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { CompanyNotesSection } from '../components/CompanyNotes';
+import { ClientQuestions, GeneralInfo } from '../components/CompanyQuestions';
 
 /** Página de una empresa: sus proyectos y sus notas (objetivo, competencia, ideas…). */
 export function CompanyPage() {
@@ -33,6 +34,10 @@ export function CompanyPage() {
           </ul>
         )}
       </section>
+
+      <GeneralInfo company={company} />
+
+      <ClientQuestions company={company} />
 
       <CompanyNotesSection company={company} />
     </div>

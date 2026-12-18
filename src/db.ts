@@ -93,6 +93,40 @@ export interface CompanyNote {
   updatedAt: number;
 }
 
+/** Pregunta para el cliente, se responde una a una. */
+export interface CompanyQuestion {
+  id: number;
+  company: string;
+  question: string;
+  answer: string;
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Tema de la nota de información general de una empresa (un único campo de texto libre). */
+export const GENERAL_TOPIC = 'Información general';
+
+/** Preguntas de descubrimiento para una web de empresa (kit digital). Se pueden editar. */
+export const DISCOVERY_QUESTIONS: string[] = [
+  '¿Qué es lo que buscáis con la web?',
+  '¿A quién os dirigís? (particulares, empresas, promotoras, administraciones…)',
+  '¿Qué tipo de proyectos hacéis y cuáles queréis destacar?',
+  '¿Qué queréis que haga la gente al entrar: llamar, pedir presupuesto o ver proyectos?',
+  '¿Tenéis imágenes de vuestros proyectos? ¿Son fotos profesionales? ¿Aparecen personas?',
+  '¿Qué secciones os gustaría tener?',
+  '¿Queréis formulario de contacto? ¿Qué datos le pedimos a quien escriba?',
+  '¿Qué datos de contacto queréis mostrar? (teléfono, email, dirección, horario, WhatsApp, redes)',
+  '¿Tenéis logo, colores y tipografías de marca?',
+  '¿Tenéis ya los textos escritos o los escribimos nosotros?',
+  '¿Tenéis web actual, dominio y hosting?',
+  '¿Tenéis ya el bono kit digital? ¿Con qué agente digitalizador?',
+  '¿Quién actualizará la web después?',
+  '¿Qué webs de otros estudios os gustan y cuáles no?',
+  '¿Usáis analítica, píxeles de redes o mapas? (para el banner de cookies)',
+  'Datos legales: nombre o razón social, NIF/CIF, dirección, número de colegiado y colegio profesional',
+];
+
 /** Temas sugeridos; cada nota puede tener el que quiera. */
 export const NOTE_TOPICS = ['Objetivo', 'Competencia e inspiración', 'Ideas', 'Contactos', 'Otros'];
 
@@ -104,6 +138,7 @@ export const db = new Dexie('app-reuniones') as Dexie & {
   questions: EntityTable<Question, 'id'>;
   answers: EntityTable<Answer, 'id'>;
   companyNotes: EntityTable<CompanyNote, 'id'>;
+  companyQuestions: EntityTable<CompanyQuestion, 'id'>;
 };
 
 db.version(1).stores({
@@ -214,6 +249,22 @@ db.version(6).stores({
   companyNotes: '++id, company',
 });
 
+/** v7: preguntas para el cliente por empresa. */
+db.version(7).stores({
+  companyQuestions: '++id, company',
+});
+
+/** Añade las preguntas de descubrimiento a una empresa que aún no tiene ninguna. */
+export async function seedDiscoveryQuestions(company: string) {
+  await db.transaction('rw', db.companyQuestions, async () => {
+    if (await db.companyQuestions.where('company').equals(company).count()) return;
+    const now = Date.now();
+    await db.companyQuestions.bulkAdd(DISCOVERY_QUESTIONS.map((question, i) => ({
+      company, question, answer: '', order: i + 1, createdAt: now, updatedAt: now,
+    }) as CompanyQuestion));
+  });
+}
+
 db.on('populate', async (tx) => {
   await tx.table('questions').bulkAdd(DEFAULT_QUESTIONS);
   await addMissingQuestions(tx.table('questions'), QUESTIONS_V3);
@@ -235,7 +286,7 @@ export async function seedDefaultQuestions() {
 
 // ---------- Identificadores y aviso de cambios (para la sincronización) ----------
 
-export const TABLES = ['projects', 'meetings', 'tasks', 'deliverables', 'questions', 'answers', 'companyNotes'] as const;
+export const TABLES = ['projects', 'meetings', 'tasks', 'deliverables', 'questions', 'answers', 'companyNotes', 'companyQuestions'] as const;
 export type TableName = (typeof TABLES)[number];
 
 /** Por encima de este valor, un id es de los nuevos (único entre dispositivos). */
@@ -368,6 +419,7 @@ export interface Backup {
   questions?: Question[];
   answers?: Answer[];
   companyNotes?: CompanyNote[];
+  companyQuestions?: CompanyQuestion[];
   projects: Project[];
   meetings: Meeting[];
   tasks: Task[];
@@ -375,7 +427,7 @@ export interface Backup {
 }
 
 export async function exportBackup(): Promise<Backup> {
-  const [projects, meetings, tasks, deliverables, questions, answers, companyNotes] = await Promise.all([
+  const [projects, meetings, tasks, deliverables, questions, answers, companyNotes, companyQuestions] = await Promise.all([
     db.projects.toArray(),
     db.meetings.toArray(),
     db.tasks.toArray(),
@@ -383,8 +435,9 @@ export async function exportBackup(): Promise<Backup> {
     db.questions.toArray(),
     db.answers.toArray(),
     db.companyNotes.toArray(),
+    db.companyQuestions.toArray(),
   ]);
-  return { app: 'app-reuniones', version: 3, exportedAt: new Date().toISOString(), projects, meetings, tasks, deliverables, questions, answers, companyNotes };
+  return { app: 'app-reuniones', version: 3, exportedAt: new Date().toISOString(), projects, meetings, tasks, deliverables, questions, answers, companyNotes, companyQuestions };
 }
 
 export async function importBackup(raw: unknown) {
@@ -394,12 +447,16 @@ export async function importBackup(raw: unknown) {
     throw new Error('El archivo no es una copia de seguridad válida de esta app, o está dañado. No se ha cambiado nada.');
   }
   const data = parsed.data as unknown as Backup;
-  await db.transaction('rw', [db.projects, db.meetings, db.tasks, db.deliverables, db.questions, db.answers, db.companyNotes], async () => {
+  await db.transaction('rw', [db.projects, db.meetings, db.tasks, db.deliverables, db.questions, db.answers, db.companyNotes, db.companyQuestions], async () => {
     await Promise.all([db.projects.clear(), db.meetings.clear(), db.tasks.clear(), db.deliverables.clear(), db.answers.clear()]);
     // Las copias anteriores a las notas de empresa no las traen: en ese caso se conservan las actuales
     if (data.companyNotes) {
       await db.companyNotes.clear();
       await db.companyNotes.bulkAdd(data.companyNotes);
+    }
+    if (data.companyQuestions) {
+      await db.companyQuestions.clear();
+      await db.companyQuestions.bulkAdd(data.companyQuestions);
     }
     // Las copias antiguas no traen preguntas: se conserva la plantilla actual
     if (data.questions) {
