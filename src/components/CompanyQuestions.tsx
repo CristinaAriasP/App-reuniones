@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { DISCOVERY_QUESTIONS, GENERAL_TOPIC, db, seedDiscoveryQuestions, type CompanyNote, type CompanyQuestion } from '../db';
+import { DISCOVERY_HINTS, DISCOVERY_QUESTIONS, GENERAL_TOPIC, db, seedDiscoveryQuestions, type CompanyNote, type CompanyQuestion } from '../db';
 import { LIMITS } from '../validation';
 import { useConfirm } from './Confirm';
 
@@ -98,7 +98,7 @@ export function ClientQuestions({ company }: { company: string }) {
       <div className="stepper" role="group" aria-label="Pregunta actual">
         <p className="muted small" aria-live="polite">Pregunta {i + 1} de {rows.length}</p>
         <h3 className="q-big">{q.question}</h3>
-        <AnswerField key={q.id} row={q} />
+        <AnswerField key={q.id} row={q} hints={DISCOVERY_HINTS[q.question] ?? []} />
       </div>
 
       <div className="stepper-nav">
@@ -130,7 +130,7 @@ export function ClientQuestions({ company }: { company: string }) {
   );
 }
 
-function AnswerField({ row }: { row: CompanyQuestion }) {
+function AnswerField({ row, hints }: { row: CompanyQuestion; hints: string[] }) {
   const [text, setText] = useState(row.answer);
   const timer = useRef<number | undefined>(undefined);
   const pending = useRef<string | null>(null);
@@ -151,11 +151,25 @@ function AnswerField({ row }: { row: CompanyQuestion }) {
   }
 
   return (
-    <label className="answer-label">
-      <span className="sr-only">Respuesta</span>
-      <textarea rows={4} maxLength={LIMITS.description} value={text} onChange={(e) => onChange(e.target.value)}
-        placeholder="Escribe la respuesta del cliente…" />
-    </label>
+    <div className="answer-block">
+      {hints.length > 0 && (
+        <div className="hints">
+          <p className="muted small">Ejemplos para orientar. Pulsa uno para añadirlo a la respuesta:</p>
+          <div className="hint-chips">
+            {hints.map((h) => (
+              <button type="button" key={h} className="opt-chip hint" onClick={() => onChange(text.trim() ? `${text.trimEnd()}\n${h}` : h)}>
+                {h}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <label className="answer-label">
+        <span className="sr-only">Respuesta del cliente</span>
+        <textarea rows={4} maxLength={LIMITS.description} value={text} onChange={(e) => onChange(e.target.value)}
+          placeholder="Lo que responda el cliente…" />
+      </label>
+    </div>
   );
 }
 

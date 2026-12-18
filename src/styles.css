@@ -561,3 +561,7 @@ a.row-title:hover { color: var(--accent); }
 .q-jump { margin: 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
 .q-jump .current { font-weight: 700; }
 .add-question { border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.answer-block { display: flex; flex-direction: column; gap: var(--space-3); }
+.hints { display: flex; flex-direction: column; gap: var(--space-2); }
+.hint-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.opt-chip.hint { cursor: pointer; background: var(--surface-2); }

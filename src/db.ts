@@ -104,6 +104,26 @@ export interface CompanyQuestion {
   updatedAt: number;
 }
 
+/** Ejemplos de respuesta para orientar al cliente (no son datos de la empresa). */
+export const DISCOVERY_HINTS: Record<string, string[]> = {
+  '¿Qué es lo que buscáis con la web?': ['Que nos encuentren y nos llamen', 'Enseñar nuestros proyectos', 'Que nos pidan presupuesto', 'Tener presencia en internet, porque no la tenemos'],
+  '¿A quién os dirigís? (particulares, empresas, promotoras, administraciones…)': ['Particulares que quieren reformar su casa', 'Empresas y comercios', 'Promotoras y constructoras', 'Administraciones públicas'],
+  '¿Qué tipo de proyectos hacéis y cuáles queréis destacar?': ['Obra nueva de vivienda', 'Reformas integrales', 'Locales comerciales', 'Rehabilitación de edificios'],
+  '¿Qué queréis que haga la gente al entrar: llamar, pedir presupuesto o ver proyectos?': ['Que nos llamen', 'Que pidan presupuesto por formulario', 'Que vean nuestros proyectos', 'Que nos escriban por WhatsApp'],
+  '¿Tenéis imágenes de vuestros proyectos? ¿Son fotos profesionales? ¿Aparecen personas?': ['Sí, tenemos fotos de obras terminadas', 'Tenemos planos y renders, pero pocas fotos', 'No tenemos fotos: habría que hacer una sesión', 'Algunas fotos tienen personas: pediríamos permiso'],
+  '¿Qué secciones os gustaría tener?': ['Inicio', 'Quiénes somos', 'Servicios', 'Proyectos', 'Proceso de trabajo', 'Contacto'],
+  '¿Queréis formulario de contacto? ¿Qué datos le pedimos a quien escriba?': ['Sí: nombre, teléfono y tipo de proyecto', 'Sí, y que indique un presupuesto aproximado', 'No, preferimos que nos llamen'],
+  '¿Qué datos de contacto queréis mostrar? (teléfono, email, dirección, horario, WhatsApp, redes)': ['Teléfono y email', 'Dirección y horario', 'WhatsApp', 'Enlace a Instagram o Facebook'],
+  '¿Tenéis logo, colores y tipografías de marca?': ['Sí, tenemos logo', 'Tenemos logo, pero no colores definidos', 'No tenemos nada: que lo propongáis vosotros'],
+  '¿Tenéis ya los textos escritos o los escribimos nosotros?': ['Los escribimos nosotros y os los pasamos', 'No tenemos tiempo: escribidlos vosotros', 'Tenemos textos de la web antigua que se pueden reutilizar'],
+  '¿Tenéis web actual, dominio y hosting?': ['Sí, tenemos web y dominio', 'Tenemos web, pero queremos otra', 'No tenemos web ni dominio'],
+  '¿Tenéis ya el bono kit digital? ¿Con qué agente digitalizador?': ['Sí, ya tenemos el bono y trabajamos con una agencia', 'Todavía no lo tenemos', 'No sabemos qué es'],
+  '¿Quién actualizará la web después?': ['Nosotros mismos', 'La agencia, con un contrato de mantenimiento', 'Todavía no lo sabemos'],
+  '¿Qué webs de otros estudios os gustan y cuáles no?': ['Nos gusta una web que vimos: la pasamos', 'No nos gusta una web de la competencia', 'No tenemos referencias'],
+  '¿Usáis analítica, píxeles de redes o mapas? (para el banner de cookies)': ['No queremos estadísticas ni anuncios', 'Queremos ver cuánta gente entra', 'Pagamos anuncios y queremos medirlos'],
+  'Datos legales: nombre o razón social, NIF/CIF, dirección, número de colegiado y colegio profesional': ['Nombre y apellidos, o razón social', 'NIF o CIF', 'Dirección y número de colegiado', 'Si no lo tienen a mano, lo pueden mandar después por email'],
+};
+
 /** Tema de la nota de información general de una empresa (un único campo de texto libre). */
 export const GENERAL_TOPIC = 'Información general';
 
